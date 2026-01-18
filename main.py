@@ -25,7 +25,7 @@ def print_banner():
     os.system('clear')
     banner = f"""
 {C.B}{C.BOLD}╔══════════════════════════════════════════════════════════╗
-║             MOS-AEGIS v3.1 : SECURITY AUDIT              ║
+║             MOS-ANALYSIS v3.1 : SECURITY AUDIT              ║
 ║       Профессиональный сканер для М ОС (Red/Blue)        ║
 ╚══════════════════════════════════════════════════════════╝{C.END}
 """
