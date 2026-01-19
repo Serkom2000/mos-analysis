@@ -61,27 +61,45 @@ def scan_ports():
     return issues
 
 def check_sudoers():
-    animate(f"\n{C.C}[*] Модуль 3: Проверка привилегий пользователя...{C.END}")
-    try:
-        # Проверка прав teacher через системную утилиту
-        res = subprocess.run(['sudo', '-l', '-U', 'teacher'], capture_output=True, text=True).stdout
-        if '(ALL : ALL) ALL' in res or '(ALL) ALL' in res:
-            animate(f"  {C.R}[!] УЯЗВИМОСТЬ: Учетная запись 'teacher' имеет права ROOT!{C.END}")
-            return ["Пользователь 'teacher' в sudoers. Рекомендация: ограничить права."]
-    except:
-        pass
-    animate(f"  {C.G}[+] Норма: Конфигурация sudoers безопасна{C.END}")
-    return []
+    animate(f"\n{C.C}[*] Модуль 3: Проверка привилегий пользователей...{C.END}")
+    issues = []
 
-def check_xxe_protection():
-    animate(f"\n{C.C}[*] Модуль 4: Анализ защиты библиотек (XXE)...{C.END}")
     try:
-        import defusedxml
-        animate(f"  {C.G}[+] Норма: Библиотека defusedxml найдена{C.END}")
-        return []
-    except ImportError:
-        animate(f"  {C.R}[!] ОШИБКА: Система уязвима к XXE-атакам!{C.END}")
-        return ["Отсутствует defusedxml. Рекомендация: 'dnf install python3-module-defusedxml'"]
+        res = subprocess.run(
+            ["getent", "group", "wheel"],
+            capture_output=True,
+            text=True
+        ).stdout.strip()
+
+        if not res:
+            animate(f"  {C.G}[+] Норма: Группа wheel пуста{C.END}")
+            return []
+
+        users = res.split(":")[-1].split(",")
+
+        for user in users:
+            user = user.strip()
+            if not user:
+                continue
+
+            check = subprocess.run(
+                ["sudo", "-l", "-U", user],
+                capture_output=True,
+                text=True
+            ).stdout
+
+            if "(ALL : ALL) ALL" in check or "(ALL) ALL" in check:
+                animate(f"  {C.R}[!] УЯЗВИМОСТЬ: {user} имеет полный sudo-доступ!{C.END}")
+                issues.append(
+                    f"Пользователь '{user}' имеет неограниченные root-права. Рекомендация: ограничить sudo."
+                )
+            else:
+                animate(f"  {C.G}[+] Норма: Права {user} ограничены{C.END}")
+
+    except Exception as e:
+        animate(f"  {C.Y}[?] Ошибка анализа sudoers: {e}{C.END}")
+
+    return issues
 
 def main():
     if os.getuid() != 0:
